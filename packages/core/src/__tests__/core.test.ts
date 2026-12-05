@@ -140,16 +140,19 @@ describe('sanitization & deduplication', () => {
 });
 
 describe('multi-machine merge, personal records & codec', () => {
+  const localIso = (year: number, month: number, day: number, hour: number, minute = 0) =>
+    new Date(year, month - 1, day, hour, minute, 0, 0).toISOString();
+
   it('accurately merges two devices, recomputes cross-device streak, peak day, marathon & prevents duplicate imports', () => {
     const devAEvents: UsageEvent[] = [
-      { timestamp: '2026-10-01T10:00:00+08:00', source: 'claude-code', agent: 'Claude Code', model: 'claude-sonnet-5-5', inputTokens: 10000, outputTokens: 1000, cacheReadTokens: 50000, cacheWriteTokens: 0, reasoningTokens: 200, status: 200 },
-      { timestamp: '2026-10-01T10:15:00+08:00', source: 'claude-code', agent: 'Claude Code', model: 'claude-sonnet-5-5', inputTokens: 10000, outputTokens: 1000, cacheReadTokens: 50000, cacheWriteTokens: 0, reasoningTokens: 200, status: 200 },
-      { timestamp: '2026-10-02T06:12:00+08:00', source: 'claude-code', agent: 'Claude Code', model: 'claude-sonnet-5-5', inputTokens: 5000, outputTokens: 500, cacheReadTokens: 20000, cacheWriteTokens: 0, reasoningTokens: 0, status: 200 },
+      { timestamp: localIso(2026, 10, 1, 10, 0), source: 'claude-code', agent: 'Claude Code', model: 'claude-sonnet-5-5', inputTokens: 10000, outputTokens: 1000, cacheReadTokens: 50000, cacheWriteTokens: 0, reasoningTokens: 200, status: 200 },
+      { timestamp: localIso(2026, 10, 1, 10, 15), source: 'claude-code', agent: 'Claude Code', model: 'claude-sonnet-5-5', inputTokens: 10000, outputTokens: 1000, cacheReadTokens: 50000, cacheWriteTokens: 0, reasoningTokens: 200, status: 200 },
+      { timestamp: localIso(2026, 10, 2, 6, 12), source: 'claude-code', agent: 'Claude Code', model: 'claude-sonnet-5-5', inputTokens: 5000, outputTokens: 500, cacheReadTokens: 20000, cacheWriteTokens: 0, reasoningTokens: 0, status: 200 },
     ];
     const devBEvents: UsageEvent[] = [
       // Bridges streak on 2026-10-03 & adds to 2026-10-02 peak day + adds 03:45 late night
-      { timestamp: '2026-10-02T03:45:00+08:00', source: 'magpie', agent: 'codex', provider: 'antigravity', model: 'gemini-4-neon', inputTokens: 20000, outputTokens: 2000, cacheReadTokens: 100000, cacheWriteTokens: 0, reasoningTokens: 500, latencyMs: 12000, ttftMs: 2000, status: 200 },
-      { timestamp: '2026-10-03T14:00:00+08:00', source: 'magpie', agent: 'codex', provider: 'antigravity', model: 'gemini-4-neon', inputTokens: 8000, outputTokens: 800, cacheReadTokens: 40000, cacheWriteTokens: 0, reasoningTokens: 100, latencyMs: 5000, ttftMs: 1000, status: 200 },
+      { timestamp: localIso(2026, 10, 2, 3, 45), source: 'magpie', agent: 'codex', provider: 'antigravity', model: 'gemini-4-neon', inputTokens: 20000, outputTokens: 2000, cacheReadTokens: 100000, cacheWriteTokens: 0, reasoningTokens: 500, latencyMs: 12000, ttftMs: 2000, status: 200 },
+      { timestamp: localIso(2026, 10, 3, 14, 0), source: 'magpie', agent: 'codex', provider: 'antigravity', model: 'gemini-4-neon', inputTokens: 8000, outputTokens: 800, cacheReadTokens: 40000, cacheWriteTokens: 0, reasoningTokens: 100, latencyMs: 5000, ttftMs: 1000, status: 200 },
     ];
 
     const snapA = eventsToSnapshot(devAEvents, { year: 2026, deviceLabel: 'Work Mac' });
@@ -286,7 +289,7 @@ describe('multi-machine merge, personal records & codec', () => {
   it('supports 5B and 10B tiers, personas, milestones, and funny vendor/client cult badges', () => {
     const events5B: UsageEvent[] = [
       {
-        timestamp: '2026-01-01T06:15:00+08:00',
+        timestamp: localIso(2026, 1, 1, 6, 15),
         source: 'claude-code',
         agent: 'Claude Code',
         model: 'claude-opus-5-5',
@@ -313,7 +316,7 @@ describe('multi-machine merge, personal records & codec', () => {
     const snap10B = mergeSnapshots([
       snap5B,
       eventsToSnapshot(
-        events5B.map((e) => ({ ...e, timestamp: '2026-05-01T10:00:00+08:00' })),
+        events5B.map((e) => ({ ...e, timestamp: localIso(2026, 5, 1, 10, 0) })),
         { year: 2026, deviceLabel: 'Cluster Node' },
       ),
     ]);
