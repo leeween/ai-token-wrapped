@@ -11,7 +11,7 @@
     "dev": "pnpm --filter @ai-token-wrapped/web dev",
     "build": "pnpm --filter @ai-token-wrapped/core build && pnpm --filter @ai-token-wrapped/web build && pnpm --filter ai-token-wrapped build",
     "test": "pnpm --filter @ai-token-wrapped/core test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm --filter @ai-token-wrapped/core build && pnpm -r typecheck",
     "clean": "pnpm -r clean"
   }
 }
