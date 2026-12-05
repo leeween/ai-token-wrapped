@@ -143,6 +143,10 @@ pnpm typecheck
 pnpm build
 ```
 
+## Community & Links
+
+- [LINUX DO](https://linux.do/) — Developer & tech community
+
 ## License
 
 MIT © 2026 AI Token Wrapped Contributors
