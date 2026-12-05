@@ -1,7 +1,7 @@
 {
   "name": "ai-token-wrapped",
   "version": "0.1.0",
-  "description": "Spotify Wrapped for your local AI token usage — supports Magpie, Claude Code, Codex, Gemini CLI, OpenCode, Cline/Roo & multi-machine merging. 100% local & privacy-first.",
+  "description": "Spotify Wrapped for your local AI token usage — supports 17 local sources including Claude Code, Codex, Gemini CLI, Qwen Code, Kimi CLI, CodeBuddy, Qoder, Trae Agent, DeepSeek dsh, Antigravity, OpenCode, Cline/Roo/Kilo, Pi, Aider & Magpie. 100% local & privacy-first.",
   "keywords": [
     "ai",
     "wrapped",
@@ -9,6 +9,12 @@
     "claude-code",
     "codex",
     "gemini-cli",
+    "qwen-code",
+    "kimi-cli",
+    "codebuddy",
+    "qoder",
+    "trae-agent",
+    "deepseek",
     "magpie",
     "llm",
     "year-in-review",

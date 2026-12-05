@@ -91,6 +91,10 @@ const PRICE_RULES: PriceRule[] = [
   },
   // Qwen
   {
+    pattern: /qwen.*(coder|max|3\.5|3-max)/i,
+    price: { inputPerM: 0.4, outputPerM: 1.6, cacheReadPerM: 0.08, cacheWritePerM: 0.4 },
+  },
+  {
     pattern: /qwen/i,
     price: { inputPerM: 0.4, outputPerM: 1.2, cacheReadPerM: 0.1, cacheWritePerM: 0.4 },
   },
@@ -104,14 +108,19 @@ const PRICE_RULES: PriceRule[] = [
     pattern: /glm/i,
     price: { inputPerM: 0.5, outputPerM: 2.0, cacheReadPerM: 0.1, cacheWritePerM: 0.5 },
   },
+  // MiniMax
+  {
+    pattern: /minimax/i,
+    price: { inputPerM: 0.3, outputPerM: 1.2, cacheReadPerM: 0.06, cacheWritePerM: 0.3 },
+  },
   // xAI Grok
   {
     pattern: /grok/i,
     price: { inputPerM: 3.0, outputPerM: 15.0, cacheReadPerM: 0.75, cacheWritePerM: 3.0 },
   },
-  // Llama / Mistral / Minimax
+  // Llama / Mistral / Doubao / Seed / Hunyuan
   {
-    pattern: /(llama|mistral|minimax|doubao|seed)/i,
+    pattern: /(llama|mistral|doubao|seed|hunyuan)/i,
     price: { inputPerM: 0.4, outputPerM: 1.5, cacheReadPerM: 0.1, cacheWritePerM: 0.4 },
   },
 ];
@@ -219,6 +228,8 @@ const KNOWN_PROVIDERS: Array<[RegExp, string]> = [
   [/^copilot|github/i, 'GitHub Copilot'],
   [/^siliconflow/i, 'SiliconFlow'],
   [/^volcengine|ark|doubao|bytedance/i, 'Volcengine'],
+  [/^minimax/i, 'MiniMax'],
+  [/^tencent|hunyuan|codebuddy/i, 'Tencent'],
   [/^ollama|lmstudio|local/i, 'Local LLM'],
 ];
 
@@ -231,6 +242,9 @@ export function inferVendorFromModel(model: string): string {
   if (m.includes('qwen')) return 'Alibaba Qwen';
   if (m.includes('kimi') || m.includes('moonshot')) return 'Moonshot';
   if (m.includes('glm')) return 'Zhipu';
+  if (m.includes('minimax')) return 'MiniMax';
+  if (m.includes('doubao') || m.includes('seed')) return 'Volcengine';
+  if (m.includes('hunyuan')) return 'Tencent';
   if (m.includes('grok')) return 'xAI';
   if (m.includes('llama')) return 'Meta';
   if (m.includes('mistral')) return 'Mistral';
@@ -277,6 +291,14 @@ export function normalizeAgentName(rawAgent: string | undefined, fallbackSource:
   if (a === 'antigravity' || a === 'agy' || a === 'agy-cli' || a.startsWith('antigravity ')) return 'Antigravity';
   if (a === 'pi' || a === 'pi-agent') return 'Pi';
   if (a === 'gemini' || a === 'gemini-cli') return 'Gemini CLI';
+  if (a === 'qwen-code' || a === 'qwen code' || a === 'qwen-cli') return 'Qwen Code';
+  if (a === 'kimi-cli' || a === 'kimi cli' || a === 'kimi-code' || a === 'kimi code') return 'Kimi CLI';
+  if (a === 'codebuddy' || a === 'codebuddy-cli' || a === 'codebuddy cli' || a === 'codebuddy-code') {
+    return 'CodeBuddy CLI';
+  }
+  if (a === 'qoder' || a === 'qoder-cli' || a === 'qoder cli') return 'Qoder CLI';
+  if (a === 'trae-agent' || a === 'trae agent' || a === 'trae-cli' || a === 'trae cli') return 'Trae Agent';
+  if (a === 'deepseek-dsh' || a === 'deepseek harness' || a === 'dsh') return 'DeepSeek Harness';
   if (a === 'opencode') return 'OpenCode';
   if (a.startsWith('cline (')) return raw;
   if (a.startsWith('roo code (')) return raw;
@@ -309,6 +331,18 @@ function formatSourceAsAgent(source: string): string {
       return 'Codex';
     case 'gemini-cli':
       return 'Gemini CLI';
+    case 'qwen-code':
+      return 'Qwen Code';
+    case 'kimi-cli':
+      return 'Kimi CLI';
+    case 'codebuddy':
+      return 'CodeBuddy CLI';
+    case 'qoder':
+      return 'Qoder CLI';
+    case 'trae-agent':
+      return 'Trae Agent';
+    case 'deepseek-dsh':
+      return 'DeepSeek Harness';
     case 'opencode':
       return 'OpenCode';
     case 'cline':

@@ -9,7 +9,7 @@
 npx ai-token-wrapped
 ```
 
-Scans local logs from **Magpie**, **Claude Code**, **Codex** (including `.jsonl.zst` archives), **Gemini CLI**, **OpenCode**, and **Cline / Roo Code**, performs cross-source deduplication, and opens an interactive 9-slide Story + 4-skin Collectible Share Card Studio in your browser (`127.0.0.1` only).
+Scans local logs from **Magpie**, **Claude Code**, **Codex** (including `.jsonl.zst` archives), **Gemini CLI**, **Antigravity**, **Qwen Code**, **Kimi CLI**, **CodeBuddy CLI**, **Qoder CLI**, **Trae Agent**, **DeepSeek Harness (`dsh`)**, **OpenCode**, **Pi**, **Aider**, and **Cline / Roo Code / Kilo Code** (across VS Code / Cursor / Windsurf / Trae / Qoder / CodeBuddy), performs cross-source deduplication, and opens an interactive 9-slide Story + 4-skin Collectible Share Card Studio in your browser (`127.0.0.1` only).
 
 ## Multi-Machine Merge
 

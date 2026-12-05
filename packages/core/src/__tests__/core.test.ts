@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   buildAntigravityEvent,
@@ -6,6 +9,7 @@ import {
   deduplicateEvents,
   encodeSnapshotToHash,
   eventsToSnapshot,
+  inferVendorFromModel,
   lookupModelPrice,
   mergeSnapshots,
   normalizeModelName,
@@ -15,15 +19,22 @@ import {
   parseAntigravityStepMetadata,
   parseClaudeCodeJsonlText,
   parseClineRooUiMessagesJson,
+  parseCodeBuddyJsonlText,
   parseCodexJsonlText,
+  parseDeepSeekDshJsonlText,
   parseGeminiCliJsonText,
+  parseKimiWireJsonlText,
   parseMagpieCsv,
   parseMagpieJsonlText,
   parseOpenCodeMessageJson,
   parsePiJsonlText,
+  parseQoderJsonlText,
+  parseQwenCodeText,
+  parseTraeAgentText,
   parseUploadedFile,
   snapshotToReport,
 } from '../browser.js';
+import { scanLocalUsage } from '../node-scanner.js';
 import type { UsageEvent } from '../types.js';
 
 describe('parsers', () => {
@@ -456,5 +467,255 @@ describe('multi-machine merge, personal records & codec', () => {
     expect(pi.events[0]?.stopReason).toBe('tool_use');
     expect(pi.events[0]?.costUsd).toBeUndefined(); // 0 cost on proxy lets pricing.ts estimate
     expect(lookupModelPrice('gpt-image-2.5')).toBeNull();
+  });
+
+  it('parses all 6 domestic Coding CLIs and auto-detects uploaded files', () => {
+    // 1. Qwen Code (modern JSONL + legacy JSON)
+    const qwenJsonl = [
+      JSON.stringify({
+        uuid: 'qw-1',
+        sessionId: 'qw-sess-1',
+        timestamp: '2026-08-10T12:00:00Z',
+        model: 'qwen3-coder-plus',
+        usageMetadata: {
+          promptTokenCount: 10000,
+          cachedContentTokenCount: 7000,
+          candidatesTokenCount: 600,
+          thoughtsTokenCount: 250,
+        },
+      }),
+    ].join('\n');
+    const qwenRes = parseQwenCodeText(qwenJsonl);
+    expect(qwenRes.events).toHaveLength(1);
+    expect(qwenRes.events[0]?.agent).toBe('Qwen Code');
+    expect(qwenRes.events[0]?.inputTokens).toBe(3000);
+    expect(qwenRes.events[0]?.cacheReadTokens).toBe(7000);
+    expect(qwenRes.events[0]?.outputTokens).toBe(600);
+    expect(qwenRes.events[0]?.reasoningTokens).toBe(250);
+    expect(parseUploadedFile('chat.jsonl', qwenJsonl).detectedFormat).toBe('qwen-jsonl');
+
+    const qwenLegacy = JSON.stringify({
+      sessionId: 'qw-legacy-1',
+      startTime: '2026-08-11T10:00:00Z',
+      messages: [
+        {
+          id: 'ql-1',
+          timestamp: '2026-08-11T10:01:00Z',
+          model: 'qwen3-coder',
+          tokens: { input: 5000, cached: 4000, output: 300, thoughts: 50 },
+        },
+      ],
+    });
+    expect(parseUploadedFile('session-qwen.json', qwenLegacy).detectedFormat).toBe('qwen-json');
+
+    // 2. Kimi CLI wire.jsonl (StatusUpdate snake_case + usage.record camelCase)
+    const kimiWire = [
+      JSON.stringify({ timestamp: 1786363200.5, message: { type: 'TurnBegin', payload: { model: 'kimi-k2.5' } } }),
+      JSON.stringify({
+        timestamp: 1786363210.25,
+        message: {
+          type: 'StatusUpdate',
+          payload: {
+            message_id: 'km-1',
+            token_usage: { input_other: 1800, output: 420, input_cache_read: 9000, input_cache_creation: 300 },
+          },
+        },
+      }),
+      JSON.stringify({
+        timestamp: '2026-08-10T12:05:00Z',
+        type: 'usage.record',
+        payload: {
+          messageId: 'km-2',
+          usage: { inputOther: 900, output: 150, inputCacheRead: 4000, inputCacheCreation: 0 },
+        },
+      }),
+    ].join('\n');
+    const kimiRes = parseKimiWireJsonlText(kimiWire, 'kimi-s1', { isSubagent: true });
+    expect(kimiRes.events).toHaveLength(2);
+    expect(kimiRes.events[0]?.model).toBe('kimi-k2.5');
+    expect(kimiRes.events[0]?.inputTokens).toBe(1800);
+    expect(kimiRes.events[0]?.cacheReadTokens).toBe(9000);
+    expect(kimiRes.events[0]?.isSubagent).toBe(true);
+    expect(parseUploadedFile('wire.jsonl', kimiWire).detectedFormat).toBe('kimi-jsonl');
+
+    // 3. CodeBuddy CLI (streaming dedup + usage_update model_calls)
+    const cbLog = [
+      JSON.stringify({
+        sessionId: 'cb-1',
+        timestamp: '2026-08-12T08:00:00Z',
+        message: { id: 'cb-m1', model: 'hunyuan-turbos', usage: { input_tokens: 1000, output_tokens: 10 } },
+      }),
+      JSON.stringify({
+        sessionId: 'cb-1',
+        timestamp: '2026-08-12T08:00:03Z',
+        message: { id: 'cb-m1', model: 'hunyuan-turbos', stop_reason: 'tool_use', usage: { input_tokens: 1000, output_tokens: 450, cache_read_input_tokens: 6000 } },
+      }),
+      JSON.stringify({
+        type: 'usage_update',
+        sessionId: 'cb-1',
+        timestamp: '2026-08-12T08:01:00Z',
+        model_calls: [
+          {
+            call_id: 'cb-c2',
+            model: 'deepseek-v3.2',
+            duration_ms: 2200,
+            ttft_ms: 480,
+            stop_reason: 'end_turn',
+            usage: { input_tokens: 2400, output_tokens: 320 },
+          },
+        ],
+      }),
+    ].join('\n');
+    const cbRes = parseCodeBuddyJsonlText(cbLog);
+    expect(cbRes.events).toHaveLength(2);
+    expect(cbRes.events[0]?.outputTokens).toBe(450);
+    expect(cbRes.events[1]?.ttftMs).toBe(480);
+    expect(parseUploadedFile('codebuddy-session.jsonl', cbLog).detectedFormat).toBe('codebuddy-jsonl');
+
+    // 4. Qoder CLI (strict non-zero token filter)
+    const qoderLog = [
+      JSON.stringify({
+        type: 'model.response.completed',
+        timestamp: '2026-08-13T09:00:00Z',
+        data: { model: 'qwen3-coder', input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+      }),
+      JSON.stringify({
+        type: 'model.response.completed',
+        timestamp: '2026-08-13T09:05:00Z',
+        data: { response_id: 'qd-2', model: 'qwen3-coder', input_tokens: 3200, output_tokens: 510, cache_read_input_tokens: 8000 },
+      }),
+    ].join('\n');
+    const qoderRes = parseQoderJsonlText(qoderLog);
+    expect(qoderRes.events).toHaveLength(1);
+    expect(qoderRes.zeroTokenEvents).toBe(1);
+    expect(qoderRes.events[0]?.inputTokens).toBe(3200);
+    expect(parseUploadedFile('seg-001.jsonl', qoderLog).detectedFormat).toBe('qoder-jsonl');
+
+    // 5. Trae Agent trajectory JSON (llm_interactions preferred over agent_steps)
+    const traeJson = JSON.stringify({
+      task_id: 'trae-task-1',
+      start_time: '2026-08-14T15:00:00Z',
+      provider: 'volcengine',
+      model: 'doubao-seed-code',
+      llm_interactions: [
+        {
+          timestamp: '2026-08-14T15:00:10Z',
+          response: {
+            finish_reason: 'tool_calls',
+            usage: { input_tokens: 4572, output_tokens: 149, cache_read_input_tokens: 2000, reasoning_tokens: 90 },
+          },
+        },
+      ],
+      agent_steps: [{ llm_usage: { input_tokens: 99999, output_tokens: 999 } }],
+    });
+    const traeRes = parseTraeAgentText(traeJson);
+    expect(traeRes.events).toHaveLength(1);
+    expect(traeRes.events[0]?.agent).toBe('Trae Agent');
+    expect(traeRes.events[0]?.inputTokens).toBe(4572);
+    expect(traeRes.events[0]?.stopReason).toBe('tool_use');
+    expect(parseUploadedFile('trajectory_20260814.json', traeJson).detectedFormat).toBe('trae-json');
+
+    // 6. DeepSeek Harness (dsh) session JSONL
+    const dshLog = [
+      JSON.stringify({ type: 'session/init', seq: 0, time: 1786719600000, data: { sessionId: 'dsh-s1', model: 'deepseek-reasoner' } }),
+      JSON.stringify({
+        type: 'assistant/message',
+        seq: 1,
+        time: 1786719620000,
+        data: {
+          message: { role: 'assistant', id: 'dsh-m1' },
+          usage: { inputTokens: 1420, outputTokens: 312, cacheReadTokens: 12800, cacheWriteTokens: 0, reasoningTokens: 420 },
+        },
+      }),
+    ].join('\n');
+    const dshRes = parseDeepSeekDshJsonlText(dshLog);
+    expect(dshRes.events).toHaveLength(1);
+    expect(dshRes.events[0]?.agent).toBe('DeepSeek Harness');
+    expect(dshRes.events[0]?.model).toBe('deepseek-reasoner');
+    expect(dshRes.events[0]?.cacheReadTokens).toBe(12800);
+    expect(dshRes.events[0]?.reasoningTokens).toBe(420);
+    expect(parseUploadedFile('session.v4.jsonl', dshLog).detectedFormat).toBe('deepseek-dsh-jsonl');
+
+    // Vendor inference & Trae Agent CLI classification
+    expect(inferVendorFromModel('minimax-m2.5')).toBe('MiniMax');
+    expect(inferVendorFromModel('doubao-seed-code')).toBe('Volcengine');
+    expect(inferVendorFromModel('hunyuan-turbos')).toBe('Tencent');
+    const traeRep = snapshotToReport(eventsToSnapshot(traeRes.events, { year: 2026 }));
+    expect(traeRep.badges.find((b) => b.id === 'client_cli_purist')?.progressLabelEn).toContain('100% CLI');
+    expect(traeRep.badges.find((b) => b.id === 'client_ide_commander')?.progressLabelEn).toContain('0%');
+  });
+
+  it('scans local domestic CLI directories and reports zero-token Qoder diagnostics', async () => {
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-wrapped-cn-'));
+    try {
+      const write = (rel: string, content: string) => {
+        const full = path.join(tmpHome, rel);
+        fs.mkdirSync(path.dirname(full), { recursive: true });
+        fs.writeFileSync(full, content, 'utf8');
+      };
+
+      write(
+        '.qwen/projects/demo/chats/c1.jsonl',
+        JSON.stringify({
+          uuid: 'q1',
+          timestamp: '2026-09-01T10:00:00Z',
+          model: 'qwen3-coder',
+          usageMetadata: { promptTokenCount: 3000, cachedContentTokenCount: 1000, candidatesTokenCount: 200 },
+        }),
+      );
+      write(
+        '.kimi-code/sessions/ws1/s1/agents/sub1/wire.jsonl',
+        JSON.stringify({
+          timestamp: 1788256800,
+          message: { type: 'StatusUpdate', payload: { model: 'kimi-k2.5', token_usage: { input_other: 1200, output: 300, input_cache_read: 5000 } } },
+        }),
+      );
+      write(
+        '.codebuddy/projects/demo/s1.jsonl',
+        JSON.stringify({
+          timestamp: '2026-09-01T11:00:00Z',
+          message: { id: 'cb1', model: 'hunyuan-turbos', usage: { input_tokens: 1500, output_tokens: 250 } },
+        }),
+      );
+      write(
+        '.qoder/logs/sessions/qs1/segments/seg1.jsonl',
+        JSON.stringify({
+          type: 'model.response.completed',
+          timestamp: '2026-09-01T11:30:00Z',
+          data: { model: 'qwen3-coder', input_tokens: 0, output_tokens: 0 },
+        }),
+      );
+      write(
+        '.trae/trajectories/trajectory_20260901.json',
+        JSON.stringify({
+          start_time: '2026-09-01T12:00:00Z',
+          model: 'doubao-seed-code',
+          llm_interactions: [{ timestamp: '2026-09-01T12:00:05Z', response: { usage: { input_tokens: 2000, output: 400 } } }],
+        }),
+      );
+      write(
+        '.dsh/sessions/ws1/s1/session.v4.jsonl',
+        JSON.stringify({
+          type: 'assistant/message',
+          seq: 1,
+          time: 1788264000000,
+          data: { model: 'deepseek-v3.2', usage: { inputTokens: 1000, outputTokens: 200, cacheReadTokens: 4000 } },
+        }),
+      );
+
+      const scan = await scanLocalUsage({
+        homeDir: tmpHome,
+        sources: ['qwen-code', 'kimi-cli', 'codebuddy', 'qoder', 'trae-agent', 'deepseek-dsh'],
+      });
+
+      expect(scan.events).toHaveLength(5);
+      const qoderDiag = scan.diagnostics.find((d) => d.source === 'qoder');
+      expect(qoderDiag?.eventsFound).toBe(0);
+      expect(qoderDiag?.error).toContain('zero-token');
+      const kimiEv = scan.events.find((e) => e.source === 'kimi-cli');
+      expect(kimiEv?.isSubagent).toBe(true);
+    } finally {
+      fs.rmSync(tmpHome, { recursive: true, force: true });
+    }
   });
 });

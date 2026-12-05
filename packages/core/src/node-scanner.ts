@@ -12,11 +12,17 @@ import {
 } from './parsers/antigravity.js';
 import { parseClaudeCodeJsonlText } from './parsers/claude-code.js';
 import { parseClineRooUiMessagesJson } from './parsers/cline-roo.js';
+import { parseCodeBuddyJsonlText } from './parsers/codebuddy.js';
 import { parseCodexJsonlText } from './parsers/codex.js';
+import { parseDeepSeekDshJsonlText } from './parsers/deepseek-dsh.js';
 import { parseGeminiCliJsonText } from './parsers/gemini-cli.js';
+import { parseKimiWireJsonlText } from './parsers/kimi-cli.js';
 import { parseMagpieLine } from './parsers/magpie.js';
 import { parseOpenCodeMessageJson } from './parsers/opencode.js';
 import { parsePiJsonlText } from './parsers/pi.js';
+import { parseQoderJsonlText } from './parsers/qoder.js';
+import { parseQwenCodeText } from './parsers/qwen-code.js';
+import { parseTraeAgentText } from './parsers/trae-agent.js';
 import type { ScanDiagnostics, SourceId, UsageEvent } from './types.js';
 
 export interface ScanOptions {
@@ -128,10 +134,10 @@ function scanClaudeCode(home: string): { events: UsageEvent[]; diag: ScanDiagnos
 
 function readTextMaybeCompressed(filePath: string): string {
   const lower = filePath.toLowerCase();
-  if (lower.endsWith('.zst')) {
+  if (lower.endsWith('.zst') || lower.endsWith('.zstd')) {
     const zstdFn = (zlib as unknown as { zstdDecompressSync?: (buf: Buffer) => Buffer }).zstdDecompressSync;
     if (typeof zstdFn !== 'function') {
-      throw new Error('Node >= 22.15 required for .zst decompression');
+      throw new Error('Node >= 22.15 required for .zst/.zstd decompression');
     }
     return zstdFn(fs.readFileSync(filePath)).toString('utf8');
   }
@@ -256,6 +262,10 @@ function getIdeGlobalStorageDirs(home: string): Array<{ dir: string; ide: string
       { dir: path.join(process.env.APPDATA, 'Code', 'User', 'globalStorage'), ide: 'VS Code' },
       { dir: path.join(process.env.APPDATA, 'Cursor', 'User', 'globalStorage'), ide: 'Cursor' },
       { dir: path.join(process.env.APPDATA, 'Windsurf', 'User', 'globalStorage'), ide: 'Windsurf' },
+      { dir: path.join(process.env.APPDATA, 'Trae', 'User', 'globalStorage'), ide: 'Trae' },
+      { dir: path.join(process.env.APPDATA, 'Trae CN', 'User', 'globalStorage'), ide: 'Trae' },
+      { dir: path.join(process.env.APPDATA, 'Qoder', 'User', 'globalStorage'), ide: 'Qoder' },
+      { dir: path.join(process.env.APPDATA, 'CodeBuddy', 'User', 'globalStorage'), ide: 'CodeBuddy' },
     );
   } else if (process.platform === 'darwin') {
     const appSupport = path.join(home, 'Library', 'Application Support');
@@ -263,12 +273,20 @@ function getIdeGlobalStorageDirs(home: string): Array<{ dir: string; ide: string
       { dir: path.join(appSupport, 'Code', 'User', 'globalStorage'), ide: 'VS Code' },
       { dir: path.join(appSupport, 'Cursor', 'User', 'globalStorage'), ide: 'Cursor' },
       { dir: path.join(appSupport, 'Windsurf', 'User', 'globalStorage'), ide: 'Windsurf' },
+      { dir: path.join(appSupport, 'Trae', 'User', 'globalStorage'), ide: 'Trae' },
+      { dir: path.join(appSupport, 'Trae CN', 'User', 'globalStorage'), ide: 'Trae' },
+      { dir: path.join(appSupport, 'Qoder', 'User', 'globalStorage'), ide: 'Qoder' },
+      { dir: path.join(appSupport, 'CodeBuddy', 'User', 'globalStorage'), ide: 'CodeBuddy' },
     );
   } else {
     bases.push(
       { dir: path.join(home, '.config', 'Code', 'User', 'globalStorage'), ide: 'VS Code' },
       { dir: path.join(home, '.config', 'Cursor', 'User', 'globalStorage'), ide: 'Cursor' },
       { dir: path.join(home, '.config', 'Windsurf', 'User', 'globalStorage'), ide: 'Windsurf' },
+      { dir: path.join(home, '.config', 'Trae', 'User', 'globalStorage'), ide: 'Trae' },
+      { dir: path.join(home, '.config', 'Trae CN', 'User', 'globalStorage'), ide: 'Trae' },
+      { dir: path.join(home, '.config', 'Qoder', 'User', 'globalStorage'), ide: 'Qoder' },
+      { dir: path.join(home, '.config', 'CodeBuddy', 'User', 'globalStorage'), ide: 'CodeBuddy' },
     );
   }
   return bases.filter((b) => fs.existsSync(b.dir));
@@ -513,6 +531,257 @@ function scanPi(home: string): { events: UsageEvent[]; diag: ScanDiagnostics } {
   };
 }
 
+function scanQwenCode(home: string): { events: UsageEvent[]; diag: ScanDiagnostics } {
+  const start = Date.now();
+  const qwenHome = process.env.QWEN_HOME || path.join(home, '.qwen');
+  const jsonlFiles = walkFiles(path.join(qwenHome, 'projects'), (_, name) => name.endsWith('.jsonl'), 5);
+  const legacyJsonFiles = walkFiles(
+    path.join(qwenHome, 'tmp'),
+    (full, name) => name.startsWith('session-') && name.endsWith('.json') && full.includes('chats'),
+    5,
+  );
+  const files = [...new Set([...jsonlFiles, ...legacyJsonFiles])];
+
+  const events: UsageEvent[] = [];
+  let skippedLines = 0;
+
+  for (const file of files) {
+    try {
+      const text = fs.readFileSync(file, 'utf8');
+      const fallbackSession = path.basename(file).replace(/\.(jsonl|json)$/i, '');
+      const res = parseQwenCodeText(text, fallbackSession);
+      for (const ev of res.events) events.push(ev);
+      skippedLines += res.skippedLines;
+    } catch {
+      skippedLines++;
+    }
+  }
+
+  return {
+    events,
+    diag: {
+      source: 'qwen-code',
+      filesScanned: files.length,
+      eventsFound: events.length,
+      skippedLines,
+      durationMs: Date.now() - start,
+    },
+  };
+}
+
+function scanKimiCli(home: string): { events: UsageEvent[]; diag: ScanDiagnostics } {
+  const start = Date.now();
+  const dirs = [
+    path.join(home, '.kimi', 'sessions'),
+    path.join(home, '.kimi-code', 'sessions'),
+    ...(process.env.KIMI_SHARE_DIR ? [path.join(process.env.KIMI_SHARE_DIR, 'sessions')] : []),
+  ];
+  const files = [...new Set(dirs)].flatMap((d) =>
+    walkFiles(d, (_, name) => name === 'wire.jsonl', 6),
+  );
+
+  const events: UsageEvent[] = [];
+  let skippedLines = 0;
+
+  for (const file of files) {
+    try {
+      const text = fs.readFileSync(file, 'utf8');
+      const normalized = file.replace(/\\/g, '/');
+      const isSubagent = normalized.includes('/agents/');
+      const parts = normalized.split('/');
+      const sessionsIdx = parts.lastIndexOf('sessions');
+      const fallbackSession =
+        sessionsIdx >= 0 && parts.length > sessionsIdx + 2
+          ? parts[sessionsIdx + 2]
+          : path.basename(path.dirname(file));
+      const res = parseKimiWireJsonlText(text, fallbackSession, { isSubagent });
+      for (const ev of res.events) events.push(ev);
+      skippedLines += res.skippedLines;
+    } catch {
+      skippedLines++;
+    }
+  }
+
+  return {
+    events,
+    diag: {
+      source: 'kimi-cli',
+      filesScanned: files.length,
+      eventsFound: events.length,
+      skippedLines,
+      durationMs: Date.now() - start,
+    },
+  };
+}
+
+function scanCodeBuddy(home: string): { events: UsageEvent[]; diag: ScanDiagnostics } {
+  const start = Date.now();
+  const base = process.env.CODEBUDDY_CONFIG_DIR || path.join(home, '.codebuddy');
+  const dirs = [path.join(base, 'projects'), path.join(base, 'sessions')];
+  const files = [...new Set(dirs)].flatMap((d) =>
+    walkFiles(d, (_, name) => name.endsWith('.jsonl'), 5),
+  );
+
+  const events: UsageEvent[] = [];
+  let skippedLines = 0;
+
+  for (const file of files) {
+    try {
+      const text = fs.readFileSync(file, 'utf8');
+      const fallbackSession = path.basename(file, '.jsonl');
+      const res = parseCodeBuddyJsonlText(text, fallbackSession);
+      for (const ev of res.events) events.push(ev);
+      skippedLines += res.skippedLines;
+    } catch {
+      skippedLines++;
+    }
+  }
+
+  return {
+    events,
+    diag: {
+      source: 'codebuddy',
+      filesScanned: files.length,
+      eventsFound: events.length,
+      skippedLines,
+      durationMs: Date.now() - start,
+    },
+  };
+}
+
+function scanQoder(home: string): { events: UsageEvent[]; diag: ScanDiagnostics } {
+  const start = Date.now();
+  const base = process.env.QODER_HOME || process.env.QODER_CONFIG_DIR || path.join(home, '.qoder');
+  const dirs = [path.join(base, 'projects'), path.join(base, 'logs', 'sessions')];
+  const files = [...new Set(dirs)].flatMap((d) =>
+    walkFiles(d, (_, name) => name.endsWith('.jsonl'), 6),
+  );
+
+  const events: UsageEvent[] = [];
+  let skippedLines = 0;
+  let zeroTokenEvents = 0;
+
+  for (const file of files) {
+    try {
+      const text = fs.readFileSync(file, 'utf8');
+      const fallbackSession = path.basename(file, '.jsonl');
+      const res = parseQoderJsonlText(text, fallbackSession);
+      for (const ev of res.events) events.push(ev);
+      skippedLines += res.skippedLines;
+      zeroTokenEvents += res.zeroTokenEvents;
+    } catch {
+      skippedLines++;
+    }
+  }
+
+  return {
+    events,
+    diag: {
+      source: 'qoder',
+      filesScanned: files.length,
+      eventsFound: events.length,
+      skippedLines,
+      durationMs: Date.now() - start,
+      ...(events.length === 0 && zeroTokenEvents > 0
+        ? {
+            error: `Scanned ${files.length} file(s), skipped ${zeroTokenEvents} zero-token record(s) (Qoder local logs omit token counts in cloud-billed mode)`,
+          }
+        : {}),
+    },
+  };
+}
+
+function scanTraeAgent(home: string): { events: UsageEvent[]; diag: ScanDiagnostics } {
+  const start = Date.now();
+  const traeHome = process.env.TRAE_HOME || path.join(home, '.trae');
+  const homeFiles = walkFiles(
+    traeHome,
+    (_, name) =>
+      name.endsWith('.jsonl') ||
+      (name.endsWith('.json') && (name.includes('trajectory') || name.includes('session'))),
+    5,
+  );
+  const cwdTrajDir = path.join(process.cwd(), 'trajectories');
+  const cwdFiles = walkFiles(cwdTrajDir, (_, name) => name.endsWith('.json'), 3);
+  const files = [...new Set([...homeFiles, ...cwdFiles])];
+
+  const events: UsageEvent[] = [];
+  let skippedLines = 0;
+
+  for (const file of files) {
+    try {
+      const stat = fs.statSync(file);
+      if (stat.size > 32 * 1024 * 1024) {
+        skippedLines++;
+        continue;
+      }
+      const text = fs.readFileSync(file, 'utf8');
+      const fallbackSession = path.basename(file).replace(/\.(jsonl|json)$/i, '');
+      const res = parseTraeAgentText(text, fallbackSession);
+      for (const ev of res.events) events.push(ev);
+      skippedLines += res.skippedLines;
+    } catch {
+      skippedLines++;
+    }
+  }
+
+  return {
+    events,
+    diag: {
+      source: 'trae-agent',
+      filesScanned: files.length,
+      eventsFound: events.length,
+      skippedLines,
+      durationMs: Date.now() - start,
+    },
+  };
+}
+
+function scanDeepSeekDsh(home: string): { events: UsageEvent[]; diag: ScanDiagnostics } {
+  const start = Date.now();
+  const dshHome = process.env.DSH_HOME || path.join(home, '.dsh');
+  const dirs = [path.join(dshHome, 'sessions')];
+  const files = [...new Set(dirs)].flatMap((d) =>
+    walkFiles(
+      d,
+      (_, name) =>
+        name.endsWith('.jsonl') ||
+        name.endsWith('.jsonl.zst') ||
+        name.endsWith('.jsonl.zstd') ||
+        name.endsWith('.jsonl.gz'),
+      6,
+    ),
+  );
+
+  const events: UsageEvent[] = [];
+  let skippedLines = 0;
+
+  for (const file of files) {
+    try {
+      const text = readTextMaybeCompressed(file);
+      const fallbackSession =
+        path.basename(path.dirname(file)) ||
+        path.basename(file).replace(/\.jsonl(\.(zstd?|gz))?$/i, '');
+      const res = parseDeepSeekDshJsonlText(text, fallbackSession);
+      for (const ev of res.events) events.push(ev);
+      skippedLines += res.skippedLines;
+    } catch {
+      skippedLines++;
+    }
+  }
+
+  return {
+    events,
+    diag: {
+      source: 'deepseek-dsh',
+      filesScanned: files.length,
+      eventsFound: events.length,
+      skippedLines,
+      durationMs: Date.now() - start,
+    },
+  };
+}
+
 const DEFAULT_SOURCES: SourceId[] = [
   'magpie',
   'antigravity',
@@ -520,6 +789,12 @@ const DEFAULT_SOURCES: SourceId[] = [
   'claude-code',
   'codex',
   'gemini-cli',
+  'qwen-code',
+  'kimi-cli',
+  'codebuddy',
+  'qoder',
+  'trae-agent',
+  'deepseek-dsh',
   'opencode',
   'cline',
   'roo-code',
@@ -545,6 +820,12 @@ export async function scanLocalUsage(options?: ScanOptions): Promise<ScanLocalRe
   if (enabled.has('claude-code')) record(scanClaudeCode(home));
   if (enabled.has('codex')) record(scanCodex(home));
   if (enabled.has('gemini-cli')) record(scanGeminiCli(home));
+  if (enabled.has('qwen-code')) record(scanQwenCode(home));
+  if (enabled.has('kimi-cli')) record(scanKimiCli(home));
+  if (enabled.has('codebuddy')) record(scanCodeBuddy(home));
+  if (enabled.has('qoder')) record(scanQoder(home));
+  if (enabled.has('trae-agent')) record(scanTraeAgent(home));
+  if (enabled.has('deepseek-dsh')) record(scanDeepSeekDsh(home));
   if (enabled.has('opencode')) record(scanOpenCode(home));
   if (enabled.has('cline')) record(scanClineOrRoo(home, 'cline', 'saoudrizwan.claude-dev'));
   if (enabled.has('roo-code')) record(scanClineOrRoo(home, 'roo-code', 'rooveterinaryinc.roo-cline'));

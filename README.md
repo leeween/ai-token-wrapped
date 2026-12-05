@@ -9,14 +9,24 @@
 
 ## Highlights
 
-- **Universal Local Scanner (7 Sources + Smart Cross-Source Dedup)**
+- **Universal Local Scanner (17 Sources + Smart Cross-Source Dedup)**
   Automatically discovers and merges logs from:
   - **Magpie Gateway** (`~/.config/magpie/usage.jsonl` + exported CSV)
   - **Claude Code** (`~/.claude/projects/**/*.jsonl`, coalescing streaming `message.id` chunks)
-  - **Codex CLI / Desktop** (`~/.codex/sessions/**/*.jsonl`, exact delta deduplication)
+  - **Codex CLI / Desktop / IDE** (`~/.codex/sessions/**/*.jsonl[.zst|.gz]`, exact delta deduplication)
   - **Gemini CLI** (`~/.gemini/tmp/**/chats/session-*.json`)
+  - **Antigravity** (`~/.gemini/antigravity*/conversations/*.db`, via Node `node:sqlite`)
+  - **Qwen Code** (`~/.qwen/projects/**/*.jsonl` & `~/.qwen/tmp/**/chats/session-*.json`)
+  - **Kimi CLI / Kimi Code** (`~/.kimi/sessions/**/wire.jsonl` & `~/.kimi-code/sessions/**/wire.jsonl`)
+  - **CodeBuddy CLI** (`~/.codebuddy/projects/**/*.jsonl` & `sessions/**/*.jsonl`)
+  - **Qoder CLI** (`~/.qoder/projects/**/*.jsonl` & `logs/sessions/**/segments/*.jsonl`, strict non-zero token filter)
+  - **Trae Agent / Trae CLI** (`~/.trae/**/*trajectory*.json` & `./trajectories/*.json` + drag-and-drop import)
+  - **DeepSeek Harness (`dsh`)** (`~/.dsh/sessions/**/*.jsonl[.zstd|.zst|.gz]`)
   - **OpenCode** (`~/.local/share/opencode/storage/message/**/*.json`)
-  - **Cline & Roo Code** (VS Code / Cursor / Windsurf `globalStorage`)
+  - **Pi Agent** (`~/.pi/agent/sessions/**/*.jsonl`)
+  - **Aider** (`~/.aider.analytics.jsonl` & `~/.config/aider/analytics.jsonl`)
+  - **Cline / Roo Code / Kilo Code** (VS Code / Cursor / Windsurf / Trae / Qoder / CodeBuddy `globalStorage`)
+  - **Cursor Dashboard CSV** (via browser drag-and-drop or `--merge`)
 - **Multi-Machine Merge (Work Mac + Home PC + WSL/Server)**
   Export a tiny 2–3 KB privacy-safe snapshot on each computer and merge them via CLI (`merge` / `--merge`) or by dragging multiple files into the web app. Streaks, 365-day heatmaps, peak days, weighted output speeds (TPS), and AI personas are **mathematically recomputed** across devices — with built-in duplicate protection.
 - **4 Collectible Material Skins (`?theme=1..4`)**
@@ -56,7 +66,7 @@ npx ai-token-wrapped --merge work-mac.json --device "Home PC"
 npx ai-token-wrapped merge work-mac.json home-pc.json server.json --name "YourHandle"
 ```
 
-You can also drag & drop multiple `.json` snapshots, Magpie `.csv`, or `usage.jsonl` files straight into the web UI to merge and toggle devices live!
+You can also drag & drop multiple `.json` snapshots, Magpie / Cursor `.csv`, or raw CLI `.json`/`.jsonl` logs straight into the web UI to merge and toggle devices live!
 
 ---
 
@@ -67,7 +77,7 @@ You can also drag & drop multiple `.json` snapshots, Magpie `.csv`, or `usage.js
 | `--year <2026\|all>` | Target year (default: current year) |
 | `--name <handle>` | Display handle printed on your share poster |
 | `--device <label>` | Device label used when exporting or merging |
-| `--source <list>` | Filter sources (`magpie,claude-code,codex,gemini-cli,opencode,cline,roo-code`) |
+| `--source <list>` | Filter sources (`magpie,antigravity,pi,claude-code,codex,gemini-cli,qwen-code,kimi-cli,codebuddy,qoder,trae-agent,deepseek-dsh,opencode,cline,roo-code,kilo-code,aider`) |
 | `--export <file>` | Export a privacy-safe snapshot JSON without launching the browser |
 | `--merge <file>` | Merge extra snapshot/CSV files with this machine's local scan (repeatable) |
 | `--port <num>` | Local server port (default: auto) |

@@ -126,7 +126,24 @@ export function LandingView({
               : 'Obsidian Holo · Thermal Receipt · Swiss · Frosted'}
           </div>
           <div className="mt-3 flex flex-wrap justify-center gap-1.5 text-[11px] font-mono-tech opacity-75">
-            {['Magpie', 'Claude Code', 'Codex', 'Gemini CLI', 'OpenCode', 'Cline/Roo/Kilo', 'Aider', 'Cursor CSV'].map((s) => (
+            {[
+              'Claude Code',
+              'Codex',
+              'Gemini CLI',
+              'Qwen Code',
+              'Kimi CLI',
+              'CodeBuddy',
+              'Qoder',
+              'Trae Agent',
+              'DeepSeek dsh',
+              'Antigravity',
+              'OpenCode',
+              'Cline/Roo/Kilo',
+              'Pi',
+              'Aider',
+              'Magpie',
+              'Cursor CSV',
+            ].map((s) => (
               <span key={s} className="px-2 py-0.5 rounded-md bg-current/10">
                 {s}
               </span>

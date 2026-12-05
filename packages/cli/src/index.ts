@@ -57,7 +57,7 @@ ${C.bold}OPTIONS${C.reset}
   --year <2026|all>        Target year to summarize (default: current year)
   --name <handle>          Display name / GitHub handle shown on share card
   --device <label>         Device label for multi-machine merging (default: hostname)
-  --source <list>          Comma-separated sources: magpie,antigravity,pi,claude-code,codex,gemini-cli,opencode,cline,roo-code,kilo-code,aider
+  --source <list>          Comma-separated sources: magpie,antigravity,pi,claude-code,codex,gemini-cli,qwen-code,kimi-cli,codebuddy,qoder,trae-agent,deepseek-dsh,opencode,cline,roo-code,kilo-code,aider
   --export <path>          Export privacy-safe snapshot JSON (no prompts/keys/paths)
   --merge <path>           Merge extra snapshot JSON / Magpie CSV with this machine's scan (repeatable)
   --port <num>             Local preview server port (default: 0 = auto)
@@ -388,10 +388,10 @@ async function main(): Promise<void> {
       onProgress: (d) => {
         if (d.eventsFound > 0) {
           console.log(
-            `  ${C.green}✓${C.reset} ${d.source.padEnd(12)} ${String(d.filesScanned).padStart(4)} file(s) · ${d.eventsFound.toLocaleString('en-US')} events ${C.dim}(${d.durationMs}ms)${C.reset}`,
+            `  ${C.green}✓${C.reset} ${d.source.padEnd(13)} ${String(d.filesScanned).padStart(4)} file(s) · ${d.eventsFound.toLocaleString('en-US')} events ${C.dim}(${d.durationMs}ms)${C.reset}`,
           );
         } else if (d.error) {
-          console.log(`  ${C.yellow}!${C.reset} ${d.source.padEnd(12)} ${C.dim}${d.error}${C.reset}`);
+          console.log(`  ${C.yellow}!${C.reset} ${d.source.padEnd(13)} ${C.dim}${d.error}${C.reset}`);
         }
       },
     });

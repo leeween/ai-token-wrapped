@@ -9,14 +9,24 @@
 
 ## 核心特色
 
-- **全主流本地数据源自动扫描 + 跨源智能去重**
-  自动发现并汇总本机 7 类 AI 工具日志（若同时使用 Magpie 与原生 Agent，自动按 `response_id` 与 `session` 去重，绝不重复计算）：
+- **全主流本地数据源自动扫描（17 类原生源 + 跨源智能去重）**
+  自动发现并汇总本机 17 类 AI 工具日志（若同时使用 Magpie 与原生 Agent，自动按 `response_id` 与 `session` 去重，绝不重复计算）：
   - **Magpie 网关日志**（`~/.config/magpie/usage.jsonl` 及面板导出的 `.csv`，完整支持输出速度 TPS、首字耗时 TTFT、429 限流重试）
   - **Claude Code**（`~/.claude/projects/**/*.jsonl`，自动合并流式分片）
-  - **Codex CLI / Desktop**（`~/.codex/sessions/**/*.jsonl`，增量快照去重）
+  - **Codex CLI / Desktop / IDE**（`~/.codex/sessions/**/*.jsonl[.zst|.gz]`，增量快照去重）
   - **Gemini CLI**（`~/.gemini/tmp/**/chats/session-*.json`）
+  - **Antigravity**（`~/.gemini/antigravity*/conversations/*.db`）
+  - **Qwen Code（通义）**（`~/.qwen/projects/**/*.jsonl` 及旧版 `~/.qwen/tmp/**/chats/session-*.json`）
+  - **Kimi CLI / Kimi Code**（`~/.kimi/sessions/**/wire.jsonl` 及 `~/.kimi-code/sessions/**/wire.jsonl`）
+  - **CodeBuddy CLI（腾讯）**（`~/.codebuddy/projects/**/*.jsonl` 及 `sessions/**/*.jsonl`）
+  - **Qoder CLI（阿里）**（`~/.qoder/projects/**/*.jsonl` 及 `logs/sessions/**/segments/*.jsonl`，严格过滤 0-token 云端占位记录）
+  - **Trae Agent / Trae CLI（字节）**（`~/.trae/**/*trajectory*.json` 及当前目录 `./trajectories/*.json`，任意项目轨迹支持直接拖入网页）
+  - **DeepSeek Harness (`dsh`)**（`~/.dsh/sessions/**/*.jsonl[.zstd|.zst|.gz]`）
   - **OpenCode**（`~/.local/share/opencode/storage/message/**/*.json`）
-  - **Cline / Roo Code**（VS Code / Cursor / Windsurf `globalStorage`）
+  - **Pi Agent**（`~/.pi/agent/sessions/**/*.jsonl`）
+  - **Aider**（`~/.aider.analytics.jsonl` 及 `~/.config/aider/analytics.jsonl`）
+  - **Cline / Roo Code / Kilo Code**（自动扫描 VS Code / Cursor / Windsurf / Trae / Qoder / CodeBuddy 的 `globalStorage`）
+  - **Cursor 后台导出 CSV**（网页拖拽或 `--merge` 导入）
 - **多台电脑无缝合并（Multi-Machine Merge）**
   公司 Mac + 家里 Windows + WSL / 云端主机？每台电脑导出一份仅几 KB 的脱敏快照 `.json`，通过命令行或直接拖进网页实时合并，**精准重算跨设备 365 天热力图、最长连续打卡、年度最肝日、加权平均速度与 AI 人设**，自带防重复导入保护。
 - **4 套不同材质的收藏级皮肤（`?theme=1..4`）**
@@ -56,7 +66,22 @@ npx ai-token-wrapped --merge mac.json --device "Home PC"
 npx ai-token-wrapped merge mac.json home.json server.json --name "你的昵称"
 ```
 
-也可以直接在网页端拖入多个 `.json` 快照或 Magpie `.csv`，并在右上角「设备与数据源」抽屉中自由勾选、追加或移除设备！
+也可以直接在网页端拖入多个 `.json` 快照、Magpie / Cursor `.csv`，或各 CLI 导出的原始 `.json` / `.jsonl` 日志文件，在右上角「设备与数据源」抽屉中自由勾选、追加或移除设备！
+
+---
+
+## 命令行参数
+
+| 参数 | 说明 |
+| :--- | :--- |
+| `--year <2026\|all>` | 统计目标年份（默认当前年份） |
+| `--name <handle>` | 显示在分享海报上的昵称 / GitHub Handle |
+| `--device <label>` | 多机合并时的设备名称（默认主机名） |
+| `--source <list>` | 仅扫描指定数据源（`magpie,antigravity,pi,claude-code,codex,gemini-cli,qwen-code,kimi-cli,codebuddy,qoder,trae-agent,deepseek-dsh,opencode,cline,roo-code,kilo-code,aider`） |
+| `--export <file>` | 导出轻量脱敏快照 `.json`（不启动浏览器，配合 `--serve` 可同时预览） |
+| `--merge <file>` | 将额外快照 / CSV / 日志文件与本机扫描结果合并（可重复传入） |
+| `--port <num>` | 本地预览服务端口（默认自动分配） |
+| `--no-open` | 不自动打开浏览器 |
 
 ---
 

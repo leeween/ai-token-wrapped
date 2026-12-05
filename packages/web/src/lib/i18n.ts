@@ -74,6 +74,18 @@ export function formatSourceLabel(source: string): string {
       return 'Codex';
     case 'gemini-cli':
       return 'Gemini CLI';
+    case 'qwen-code':
+      return 'Qwen Code';
+    case 'kimi-cli':
+      return 'Kimi CLI';
+    case 'codebuddy':
+      return 'CodeBuddy CLI';
+    case 'qoder':
+      return 'Qoder CLI';
+    case 'trae-agent':
+      return 'Trae Agent';
+    case 'deepseek-dsh':
+      return 'DeepSeek Harness';
     case 'opencode':
       return 'OpenCode';
     case 'cline':
@@ -97,10 +109,10 @@ export const COPY = {
   zh: {
     brand: 'AI Token Wrapped',
     tagline: '属于你的 AI 年度算力账单与个人史诗',
-    heroSub: '100% 本地扫描 · 零对话隐私上传 · 支持 Magpie / Claude Code / Codex / Gemini CLI / OpenCode / Cline / Roo / Kilo / Aider / Cursor CSV 与多机无缝合并',
+    heroSub: '100% 本地扫描 · 零对话隐私上传 · 支持 Claude Code / Codex / Gemini CLI / Qwen Code / Kimi CLI / CodeBuddy / Qoder / Trae / DeepSeek dsh / Antigravity / Pi / OpenCode / Cline / Magpie / Cursor CSV 与多机合并',
     tryDemo: '体验完整年度 Demo',
     dropTitle: '拖入本地数据文件（支持多台机器同时合并）',
-    dropSub: '支持导出的 .json 快照、Magpie / Cursor .csv、usage.jsonl、Claude Code / Codex / Gemini / OpenCode / Cline / Aider 日志',
+    dropSub: '支持 .json 快照、Magpie / Cursor .csv、Claude Code / Codex / Gemini / Qwen Code / Kimi / CodeBuddy / Qoder / Trae / DeepSeek dsh / OpenCode / Cline / Pi / Aider 日志',
     cliTitle: '一行命令扫描本机全部 AI 日志',
     cliMergeHint: '有多台电脑？在每台机器导出轻量快照，拖进网页或用 merge 命令一键合并：',
     copied: '已复制',
@@ -221,10 +233,10 @@ export const COPY = {
   en: {
     brand: 'AI Token Wrapped',
     tagline: 'Your Year in AI Tokens — Crafted to Share',
-    heroSub: '100% local scan · Zero prompt uploads · Magpie, Claude Code, Codex, Gemini CLI, OpenCode, Cline/Roo/Kilo, Aider, Cursor CSV & multi-machine merge',
+    heroSub: '100% local scan · Zero prompt uploads · Claude Code, Codex, Gemini CLI, Qwen Code, Kimi CLI, CodeBuddy, Qoder, Trae, DeepSeek dsh, Antigravity, Pi, OpenCode, Cline/Roo/Kilo, Magpie & Cursor CSV',
     tryDemo: 'Explore Interactive Demo',
     dropTitle: 'Drop Local Usage Files (Multi-Machine Merge Ready)',
-    dropSub: 'Accepts .json snapshots, Magpie & Cursor .csv, usage.jsonl, Claude Code, Codex, Gemini, OpenCode, Cline & Aider logs',
+    dropSub: 'Accepts .json snapshots, Magpie & Cursor .csv, plus Claude Code, Codex, Gemini, Qwen Code, Kimi, CodeBuddy, Qoder, Trae, DeepSeek dsh, OpenCode, Cline, Pi & Aider logs',
     cliTitle: 'Scan Your Machine in One Command',
     cliMergeHint: 'Multiple machines? Export a tiny snapshot on each and drop them here or run merge:',
     copied: 'Copied',

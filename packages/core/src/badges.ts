@@ -65,8 +65,16 @@ function isCliClient(name: string): boolean {
     n.includes('claude code') ||
     n.includes('codex cli') ||
     n.includes('gemini cli') ||
+    n.includes('qwen code') ||
+    n.includes('kimi cli') ||
+    n.includes('codebuddy cli') ||
+    n.includes('qoder cli') ||
+    n.includes('trae agent') ||
+    n.includes('trae cli') ||
+    n.includes('deepseek harness') ||
     n.includes('opencode') ||
     n.includes('aider') ||
+    n === 'pi' ||
     n === 'curl'
   );
 }
@@ -84,7 +92,7 @@ function isIdeOrDesktopClient(name: string): boolean {
     n.includes('kilo code') ||
     n.includes('claude desktop') ||
     n.includes('cherry studio') ||
-    n.includes('trae') ||
+    (n.includes('trae') && !n.includes('agent') && !n.includes('cli')) ||
     n.includes('continue')
   );
 }
@@ -111,7 +119,10 @@ export function evaluateBadges(input: BadgeEvalInput): {
     (vendorTokens['DeepSeek'] ?? 0) +
     (vendorTokens['Alibaba Qwen'] ?? 0) +
     (vendorTokens['Moonshot'] ?? 0) +
-    (vendorTokens['Zhipu'] ?? 0);
+    (vendorTokens['Zhipu'] ?? 0) +
+    (vendorTokens['MiniMax'] ?? 0) +
+    (vendorTokens['Volcengine'] ?? 0) +
+    (vendorTokens['Tencent'] ?? 0);
 
   const anthropicShare = anthropicTokens / denomModelTokens;
   const openaiShare = openaiTokens / denomModelTokens;
