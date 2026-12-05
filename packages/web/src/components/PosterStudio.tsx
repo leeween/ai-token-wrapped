@@ -75,11 +75,19 @@ export function PosterStudio({
     }
   };
 
+  const PUBLIC_SHARE_BASE_URL = 'https://leeween.github.io/ai-token-wrapped/';
+
   const handleCopyShareLink = async () => {
     soundEngine.playTick();
     const snapWithName = { ...report.snapshot, username: username.trim() || undefined };
     const encoded = encodeSnapshotToHash(snapWithName);
-    const base = `${window.location.origin}${window.location.pathname}`;
+    const isLocal =
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === 'localhost' ||
+      window.location.protocol === 'file:';
+    const base = isLocal
+      ? PUBLIC_SHARE_BASE_URL
+      : `${window.location.origin}${window.location.pathname}`;
     const url = `${base}#d=${encoded}&theme=${themeId}&lang=${lang}`;
     try {
       await navigator.clipboard.writeText(url);

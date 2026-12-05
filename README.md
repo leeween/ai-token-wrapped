@@ -3,7 +3,7 @@
 > **Spotify Wrapped for your local AI token usage — crafted to share.**
 > 100% local · Zero telemetry · Zero prompt uploads · Multi-machine merge ready.
 
-[简体中文](./README.zh-CN.md) | **English**
+[简体中文](./README.zh-CN.md) | **English** | **[Live Demo](https://leeween.github.io/ai-token-wrapped/)**
 
 ---
 
