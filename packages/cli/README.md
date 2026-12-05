@@ -3,6 +3,10 @@
 > **Spotify Wrapped for your local AI token usage — crafted to share.**
 > 100% local · Zero telemetry · Zero prompt uploads · Multi-machine merge ready.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/leeween/ai-token-wrapped/main/docs/assets/en/hero-skins.png" alt="AI Token Wrapped — 4 Collectible Material Skins" width="100%" />
+</p>
+
 ## Quick Start
 
 ```bash

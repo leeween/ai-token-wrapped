@@ -5,6 +5,13 @@
 
 **简体中文** | [English](./README.md) | **[线上演示站](https://leeween.github.io/ai-token-wrapped/)**
 
+<p align="center">
+  <img src="./docs/assets/zh/hero-skins.png" alt="AI Token Wrapped — 4 套材质收藏名片（暗黑全息金属卡、算力热敏小票、瑞士撞色杂志海报、极简磨砂白卡）" width="100%" />
+</p>
+<p align="center">
+  <sub>基于内置 Demo 数据生成的 4 套收藏材质皮肤：<b>暗黑全息金属卡</b> · <b>算力热敏小票</b> · <b>瑞士撞色杂志海报</b> · <b>极简磨砂白卡</b></sub>
+</p>
+
 ---
 
 ## 核心特色
@@ -40,6 +47,39 @@
   年度最晚熬夜时刻（`00:00–04:59`）、最早清醒开工时刻、最长连续心流马拉松、最长连续打卡天数、单日最高 Token（最肝日）、季度主力模型迁徙史、深度思考 Reasoning Token、缓存省钱金额、以及脱敏后的厂家分布。
 - **极速分享闭环**
   支持一键导出 **2× Retina 高清 PNG 海报**（竖版 9:16 适配朋友圈/小红书/即刻，横版 16:9 适配 X / GitHub README）、隐私微调开关（一键隐藏金额或设备名）以及 **零后端 URL Hash 压缩分享链接（`#d=...`）**。
+
+---
+
+## 界面预览
+
+<sub>以下截图均基于内置 Demo 数据在 <b>Obsidian Holo（暗黑全息）</b> 皮肤下生成，点击图片可查看原图。</sub>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>你的 AI 军团全貌</b><br/>
+      <sub>常用客户端、脱敏供应商、Agentic 会话深度与多机算力贡献</sub><br/><br/>
+      <img src="./docs/assets/zh/arsenal.png" alt="你的 AI 军团全貌" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <b>那些只有 AI 陪你的时刻</b><br/>
+      <sub>24 小时编码生物钟、最晚熬夜、最早开工与节假日开工记录</sub><br/><br/>
+      <img src="./docs/assets/zh/bioclock.png" alt="那些只有 AI 陪你的时刻" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>年度名片工坊</b><br/>
+      <sub>实时切换 4 套皮肤、竖版/横版 2× 高清 PNG 导出、隐私隐藏开关与零后端分享链接</sub><br/><br/>
+      <img src="./docs/assets/zh/poster-studio.png" alt="年度名片工坊" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <b>32 枚 AI 极客勋章图鉴</b><br/>
+      <sub>覆盖算力阶梯（最高 10B）、厂牌信仰、客户端流派、Agentic 深度与生物钟</sub><br/><br/>
+      <img src="./docs/assets/zh/badges.png" alt="32 枚 AI 极客勋章图鉴" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 

@@ -5,6 +5,13 @@
 
 [简体中文](./README.zh-CN.md) | **English** | **[Live Demo](https://leeween.github.io/ai-token-wrapped/)**
 
+<p align="center">
+  <img src="./docs/assets/en/hero-skins.png" alt="AI Token Wrapped — 4 Collectible Material Skins (Obsidian Holo, Thermal Receipt, Swiss Editorial, Frosted Studio)" width="100%" />
+</p>
+<p align="center">
+  <sub>4 collectible skins rendered from built-in Demo data: <b>Obsidian Holo</b> · <b>Thermal Receipt</b> · <b>Swiss Editorial</b> · <b>Frosted Studio</b></sub>
+</p>
+
 ---
 
 ## Highlights
@@ -40,6 +47,39 @@
   Total tokens & thinking depth, Prompt Cache hit rate & estimated savings, 365-day heatmap, longest streak, peak single day, **longest continuous flow marathon**, **latest night call** (`00:00–04:59`), **earliest morning start**, quarterly model evolution, and privacy-sanitized vendor breakdown.
 - **Zero-Backend Shareable Links & HD PNG Export**
   Export **Portrait (9:16)** or **Landscape (16:9)** 2× Retina PNG posters, or copy a self-contained `#d=...` compressed URL Hash link with zero server storage.
+
+---
+
+## Preview
+
+<sub>All screenshots below are rendered in <b>Obsidian Holo</b> using the built-in Demo dataset. Click any image to view full resolution.</sub>
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Your AI Arsenal</b><br/>
+      <sub>Clients, sanitized providers, agentic depth &amp; multi-machine contribution</sub><br/><br/>
+      <img src="./docs/assets/en/arsenal.png" alt="Your AI Arsenal" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <b>Moments with AI</b><br/>
+      <sub>24h coding bio-clock, latest night call, earliest start &amp; weekly rhythm</sub><br/><br/>
+      <img src="./docs/assets/en/bioclock.png" alt="Moments with AI" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Collectible Share Card Studio</b><br/>
+      <sub>Live 4-skin switcher, 9:16 &amp; 16:9 2× PNG export, privacy toggles &amp; <code>#d=...</code> share link</sub><br/><br/>
+      <img src="./docs/assets/en/poster-studio.png" alt="Collectible Share Card Studio" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <b>32 AI Builder Badges</b><br/>
+      <sub>Unlockable achievements spanning token tiers (up to 10B), vendor cults, stack &amp; rhythm</sub><br/><br/>
+      <img src="./docs/assets/en/badges.png" alt="32 AI Builder Badges" width="100%" />
+    </td>
+  </tr>
+</table>
 
 ---
 
