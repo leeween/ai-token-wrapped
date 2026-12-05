@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.turbo/
+.vite/
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+coverage/
+*-snapshot.json
+wrapped-*.json
+docs/LAUNCH_GUIDE.md

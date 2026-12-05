@@ -1,0 +1,17 @@
+{
+  "name": "ai-token-wrapped-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.30.1",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ai-token-wrapped/web dev",
+    "build": "pnpm --filter @ai-token-wrapped/core build && pnpm --filter @ai-token-wrapped/web build && pnpm --filter ai-token-wrapped build",
+    "test": "pnpm --filter @ai-token-wrapped/core test",
+    "typecheck": "pnpm -r typecheck",
+    "clean": "pnpm -r clean"
+  }
+}

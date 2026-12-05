@@ -1,0 +1,46 @@
+{
+  "name": "ai-token-wrapped",
+  "version": "0.1.0",
+  "description": "Spotify Wrapped for your local AI token usage — supports Magpie, Claude Code, Codex, Gemini CLI, OpenCode, Cline/Roo & multi-machine merging. 100% local & privacy-first.",
+  "keywords": [
+    "ai",
+    "wrapped",
+    "tokens",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "magpie",
+    "llm",
+    "year-in-review",
+    "cli"
+  ],
+  "license": "MIT",
+  "homepage": "https://leeween.github.io/ai-token-wrapped/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leeween/ai-token-wrapped.git"
+  },
+  "bugs": {
+    "url": "https://github.com/leeween/ai-token-wrapped/issues"
+  },
+  "type": "module",
+  "bin": {
+    "ai-token-wrapped": "./dist/index.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ai-token-wrapped/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.2"
+  }
+}

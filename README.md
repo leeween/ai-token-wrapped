@@ -1,0 +1,98 @@
+# AI Token Wrapped
+
+> **Spotify Wrapped for your local AI token usage — crafted to share.**
+> 100% local · Zero telemetry · Zero prompt uploads · Multi-machine merge ready.
+
+[简体中文](./README.zh-CN.md) | **English**
+
+---
+
+## Highlights
+
+- **Universal Local Scanner (7 Sources + Smart Cross-Source Dedup)**
+  Automatically discovers and merges logs from:
+  - **Magpie Gateway** (`~/.config/magpie/usage.jsonl` + exported CSV)
+  - **Claude Code** (`~/.claude/projects/**/*.jsonl`, coalescing streaming `message.id` chunks)
+  - **Codex CLI / Desktop** (`~/.codex/sessions/**/*.jsonl`, exact delta deduplication)
+  - **Gemini CLI** (`~/.gemini/tmp/**/chats/session-*.json`)
+  - **OpenCode** (`~/.local/share/opencode/storage/message/**/*.json`)
+  - **Cline & Roo Code** (VS Code / Cursor / Windsurf `globalStorage`)
+- **Multi-Machine Merge (Work Mac + Home PC + WSL/Server)**
+  Export a tiny 2–3 KB privacy-safe snapshot on each computer and merge them via CLI (`merge` / `--merge`) or by dragging multiple files into the web app. Streaks, 365-day heatmaps, peak days, weighted output speeds (TPS), and AI personas are **mathematically recomputed** across devices — with built-in duplicate protection.
+- **4 Collectible Material Skins (`?theme=1..4`)**
+  1. **Obsidian Holo** — Dark brushed obsidian metallic card with 3D cursor holographic tilt
+  2. **Thermal Receipt** — Viral AI compute receipt with serrated tear edges, cache rebates & barcode
+  3. **Swiss Editorial** — High-contrast International Typographic Style poster
+  4. **Frosted Studio** — Apple-grade luminous porcelain & glass minimalism
+- **Generative SVG Token Fingerprint + Rarity Tier Stamp**
+  Every report forges a mathematically unique vector totem from your 24-hour bio-clock, 12-month energy curve, and model spectrum — razor-sharp in 2× Retina PNG exports.
+- **Unforgettable Personal Records**
+  Total tokens & thinking depth, Prompt Cache hit rate & estimated savings, 365-day heatmap, longest streak, peak single day, **longest continuous flow marathon**, **latest night call** (`00:00–04:59`), **earliest morning start**, quarterly model evolution, and privacy-sanitized vendor breakdown.
+- **Zero-Backend Shareable Links & HD PNG Export**
+  Export **Portrait (9:16)** or **Landscape (16:9)** 2× Retina PNG posters, or copy a self-contained `#d=...` compressed URL Hash link with zero server storage.
+
+---
+
+## Quick Start
+
+### 1. Run locally on your machine (Zero install)
+
+```bash
+npx ai-token-wrapped
+```
+
+This scans your local AI logs, prints a terminal recap, starts a `127.0.0.1`-only preview server, and opens your interactive 9-slide Story + Collectible Poster Studio in the browser.
+
+### 2. Multi-Machine Merge Workflow
+
+```bash
+# On Machine A (e.g. Work MacBook)
+npx ai-token-wrapped --export work-mac.json --device "MacBook Pro"
+
+# On Machine B (e.g. Home Windows PC) — scan this machine AND merge Machine A
+npx ai-token-wrapped --merge work-mac.json --device "Home PC"
+
+# Or merge multiple exported snapshots / Magpie CSVs directly
+npx ai-token-wrapped merge work-mac.json home-pc.json server.json --name "YourHandle"
+```
+
+You can also drag & drop multiple `.json` snapshots, Magpie `.csv`, or `usage.jsonl` files straight into the web UI to merge and toggle devices live!
+
+---
+
+## CLI Options
+
+| Flag | Description |
+| :--- | :--- |
+| `--year <2026\|all>` | Target year (default: current year) |
+| `--name <handle>` | Display handle printed on your share poster |
+| `--device <label>` | Device label used when exporting or merging |
+| `--source <list>` | Filter sources (`magpie,claude-code,codex,gemini-cli,opencode,cline,roo-code`) |
+| `--export <file>` | Export a privacy-safe snapshot JSON without launching the browser |
+| `--merge <file>` | Merge extra snapshot/CSV files with this machine's local scan (repeatable) |
+| `--port <num>` | Local server port (default: auto) |
+| `--no-open` | Do not auto-open browser |
+
+---
+
+## Privacy Guarantee
+
+AI Token Wrapped is **strictly metadata-only**:
+- **Never reads or stores** prompt text, assistant responses, source code, file paths, emails, API keys, or IPs.
+- Custom/private relay domains in gateway logs are automatically sanitized to `Custom Relay`.
+- Zero analytics, zero backend servers — everything runs locally in your terminal or browser.
+
+---
+
+## Development
+
+```bash
+pnpm install
+pnpm test
+pnpm typecheck
+pnpm build
+```
+
+## License
+
+MIT © 2026 AI Token Wrapped Contributors
