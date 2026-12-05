@@ -12,3 +12,5 @@ coverage/
 *-snapshot.json
 wrapped-*.json
 docs/LAUNCH_GUIDE.md
+packages/cli/LICENSE
+*.tgz

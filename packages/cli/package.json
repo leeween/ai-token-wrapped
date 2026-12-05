@@ -30,21 +30,27 @@
     "url": "https://github.com/leeween/ai-token-wrapped/issues"
   },
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
-    "ai-token-wrapped": "./dist/index.mjs"
+    "ai-token-wrapped": "dist/index.mjs"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "node build.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
-  },
-  "dependencies": {
-    "@ai-token-wrapped/core": "workspace:*"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "node --input-type=module -e \"import fs from 'node:fs'; const p = JSON.parse(fs.readFileSync('package.json','utf8')); if (!fs.existsSync('dist/index.mjs') || !fs.existsSync('dist/web/index.html') || !fs.existsSync('LICENSE')) throw new Error('Missing build artifacts; run pnpm build first'); if (p.dependencies && Object.keys(p.dependencies).length > 0) throw new Error('CLI package must have zero runtime dependencies');\""
   },
   "devDependencies": {
+    "@ai-token-wrapped/core": "workspace:*",
     "@types/node": "^22.10.0",
     "esbuild": "^0.25.0",
     "typescript": "^5.7.2"

@@ -1,0 +1,164 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run full build, smoke test, and npm publish --dry-run without publishing'
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Resolve and validate release version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG_VERSION=$(node -p "require('./packages/cli/package.json').version")
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+            TAG_VERSION="${TAG_NAME#v}"
+            if [[ "$TAG_VERSION" != "$PKG_VERSION" ]]; then
+              echo "::error::Tag ${TAG_NAME} does not match packages/cli/package.json version (${PKG_VERSION})"
+              exit 1
+            fi
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+          else
+            if [[ "${{ inputs.dry_run }}" == "true" ]]; then
+              echo "dry_run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "dry_run=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+          if [[ "$PKG_VERSION" == *-* ]]; then
+            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+            echo "dist_tag=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "dist_tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, test, and build
+        run: |
+          pnpm typecheck
+          pnpm test
+          pnpm build
+
+      - name: Smoke-test packed tarball in isolated directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACK_DIR="${RUNNER_TEMP}/packed"
+          SMOKE_DIR="${RUNNER_TEMP}/npx-smoke"
+          rm -rf "$PACK_DIR" "$SMOKE_DIR"
+          mkdir -p "$PACK_DIR" "$SMOKE_DIR"
+
+          pushd packages/cli > /dev/null
+          TARBALL_NAME=$(npm pack --pack-destination "$PACK_DIR" | tail -n 1)
+          popd > /dev/null
+
+          TARBALL="${PACK_DIR}/${TARBALL_NAME}"
+          echo "Packed tarball: $TARBALL"
+
+          # Verify zero runtime dependencies inside packed package.json
+          tar -xzf "$TARBALL" -O package/package.json | node --input-type=module -e "
+            import fs from 'node:fs';
+            const pkg = JSON.parse(fs.readFileSync(0, 'utf8'));
+            if (pkg.dependencies && Object.keys(pkg.dependencies).length > 0) {
+              throw new Error('Unexpected runtime dependencies: ' + JSON.stringify(pkg.dependencies));
+            }
+          "
+
+          pushd "$SMOKE_DIR" > /dev/null
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$TARBALL"
+
+          ACTUAL_VER=$(npx --no-install ai-token-wrapped --version)
+          if [[ "$ACTUAL_VER" != "${{ steps.meta.outputs.version }}" ]]; then
+            echo "::error::Expected --version '${{ steps.meta.outputs.version }}', got '${ACTUAL_VER}'"
+            exit 1
+          fi
+
+          npx --no-install ai-token-wrapped --help | grep -q "npx ai-token-wrapped"
+          npx --no-install ai-token-wrapped --year 2026 --export "${SMOKE_DIR}/smoke-snapshot.json"
+          test -s "${SMOKE_DIR}/smoke-snapshot.json"
+          echo "✓ Isolated npx smoke test passed for ai-token-wrapped@${ACTUAL_VER}"
+          popd > /dev/null
+
+      - name: Publish package to npm
+        working-directory: packages/cli
+        shell: bash
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ steps.meta.outputs.dry_run }}
+          DIST_TAG: ${{ steps.meta.outputs.dist_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "Running npm publish --dry-run (tag=${DIST_TAG})..."
+            npm publish --dry-run --access public --tag "$DIST_TAG"
+            exit 0
+          fi
+
+          if [[ -n "${NPM_TOKEN:-}" ]]; then
+            echo "Publishing with NPM_TOKEN + provenance (tag=${DIST_TAG})..."
+            NPMRC_TMP="${RUNNER_TEMP}/.npmrc"
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$NPMRC_TMP"
+            chmod 600 "$NPMRC_TMP"
+            NPM_CONFIG_USERCONFIG="$NPMRC_TMP" npm publish --provenance --access public --tag "$DIST_TAG"
+            rm -f "$NPMRC_TMP"
+          else
+            echo "NPM_TOKEN not set; publishing via npm OIDC Trusted Publishing (tag=${DIST_TAG})..."
+            npm install -g npm@latest
+            npm --version
+            npm publish --provenance --access public --tag "$DIST_TAG"
+          fi
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push' && steps.meta.outputs.dry_run == 'false'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.is_prerelease }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "GitHub Release ${TAG} already exists; skipping."
+            exit 0
+          fi
+          FLAGS=(--title "ai-token-wrapped ${TAG}" --generate-notes)
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          gh release create "$TAG" "${FLAGS[@]}"

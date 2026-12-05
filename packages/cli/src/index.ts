@@ -15,7 +15,8 @@ import {
   type WrappedSnapshot,
 } from '@ai-token-wrapped/core/node';
 
-const VERSION = '0.1.0';
+declare const __CLI_VERSION__: string | undefined;
+const VERSION = typeof __CLI_VERSION__ === 'string' ? __CLI_VERSION__ : '0.1.0';
 
 const C = {
   reset: '\x1b[0m',
